@@ -14,6 +14,7 @@ Run:  streamlit run sif_stage1_app.py
 """
 
 import json
+import os
 from datetime import date
 from pathlib import Path
 
@@ -21,6 +22,7 @@ import pandas as pd
 import streamlit as st
 
 import report
+import store
 
 st.set_page_config(page_title="GP2 Site Interest Form", layout="wide")
 
@@ -163,6 +165,7 @@ def init_state():
     st.session_state.setdefault("_nav", 0)
     st.session_state.setdefault("_last_step", None)
     st.session_state.setdefault("_seeded_timespan", None)
+    st.session_state.setdefault("_sif_code", None)     # set on first submit
 
 
 def persist_widget_state():
@@ -745,6 +748,12 @@ def build_pdf(long: pd.DataFrame) -> bytes:
                         report.stamp(m["w_study_short"]), sections)
 
 
+def stage2_link(code: str) -> str:
+    """Tokenised Stage 2 link, if the deployment says where Stage 2 lives."""
+    base = os.environ.get("GP2_STAGE2_URL", "").strip().rstrip("/")
+    return f"{base}/?code={code}" if base else ""
+
+
 def screen_review():
     st.header("6. Review and submit")
     errors, warnings = validate()
@@ -755,6 +764,12 @@ def screen_review():
 
     long = to_long()
     if long.empty:
+        # Screens 3 and 4 build the matrix and counts when first opened, so a
+        # form that skips them has nothing to submit yet. Say so — a blank page
+        # reads as the submit button being broken.
+        st.info("Nothing to submit yet. Open **3. Clinical & biomarker data** "
+                "and **4. Samples & numbers** at least once — your answers "
+                "there are what gets submitted — then come back here.")
         return
     dom = long[long.kind == "domain"]
     bio = long[long.kind == "biosample"]
@@ -780,20 +795,42 @@ def screen_review():
     st.subheader("What gets stored")
     st.dataframe(long, hide_index=True, width="stretch")
 
+    st.subheader("Submit to GP2")
+    code = st.session_state["_sif_code"]
+    if errors:
+        st.caption("Fix the errors at the top of this page to submit.")
+    if st.button("Submit changes" if code else "Submit to GP2", type="primary",
+                 disabled=bool(errors)):
+        try:
+            # Resubmitting overwrites under the same code, so a PI fixing a
+            # typo does not end up with two codes for one study.
+            st.session_state["_sif_code"] = code = store.save(snapshot(), code)
+        except Exception as exc:     # bucket unreachable, permissions, ...
+            st.error(f"Could not save your submission ({exc}). Please download "
+                     f"the JSON below and email it to GP2.")
+    if code:
+        st.success(f"Submitted. Your GP2 study code is **{code}**.")
+        link = stage2_link(code)
+        st.markdown("Keep this code. GP2 will use it to start your transfer "
+                    "plan once the data/material transfer agreement is drawn up"
+                    + (f", at this link: {link}" if link else "") + ". If you "
+                    "change anything above, press **Submit changes** — the "
+                    "code stays the same.")
+
+    st.subheader("Download a copy")
     name = st.session_state["w_study_short"] or "draft"
     c1, c2, c3 = st.columns(3)
-    c1.download_button("Download for Stage 2 (JSON)",
+    c1.download_button("Download submission (JSON)",
                        json.dumps(snapshot(), indent=2, default=str),
-                       file_name=f"sif_{name}.json", mime="application/json",
-                       type="primary")
+                       file_name=f"sif_{name}.json", mime="application/json")
     c2.download_button("Download summary (CSV)", long.to_csv(index=False),
                        file_name=f"sif_{name}.csv", mime="text/csv")
     c3.download_button("Download report (PDF)", build_pdf(long),
                        file_name=f"sif_{name}.pdf", mime="application/pdf")
-    st.caption("The JSON is what the transfer-plan app reads when the DTA/MTA is "
-               "drawn up: it pre-selects the instruments matching these domains "
-               "and carries the numbers over as a starting point. In production "
-               "this hand-off is a database record, not a file.")
+    st.caption("The transfer-plan app loads your submission by its code: it "
+               "pre-selects the instruments matching these domains and carries "
+               "the numbers over as a starting point. The JSON is the same "
+               "record, for your own files or if submitting fails.")
 
 
 # --------------------------------------------------------------------------
@@ -828,6 +865,7 @@ def load_demo():
     st.session_state["counts"] = None
     st.session_state["criteria"] = {}
     st.session_state["_seeded_timespan"] = None
+    st.session_state["_sif_code"] = None
     for k in [k for k in st.session_state if str(k).startswith(("seg::", "on::"))]:
         del st.session_state[k]
     st.session_state["_editor_sigs"] = {}

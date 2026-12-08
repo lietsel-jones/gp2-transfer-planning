@@ -21,6 +21,7 @@ import pandas as pd
 import streamlit as st
 
 import report
+import store
 
 st.set_page_config(page_title="GP2 Transfer Plan", layout="wide")
 
@@ -258,6 +259,7 @@ WIDGET_KEYS = ["w_cohort_id", "w_contact_name", "w_contact_email", "w_status",
 def init_state():
     st.session_state.setdefault("meta", dict(DEFAULT_META))
     st.session_state.setdefault("stage1", None)
+    st.session_state.setdefault("_plan_code", None)    # set on first submit
     st.session_state.setdefault("designs", {})      # modality -> {phenotype: design|None}
     st.session_state.setdefault("selected", [])     # option labels, survives navigation
     st.session_state.setdefault("extras", [])       # [{domain, measure}]
@@ -717,44 +719,82 @@ def validate(long: pd.DataFrame) -> tuple[list[str], list[str]]:
 # Screens
 # --------------------------------------------------------------------------
 
+def apply_stage1(s1: dict) -> None:
+    """Start the plan from a site interest form submission.
+
+    Replaces whatever was selected before — a different submission means a
+    different starting point, not an edit to this one.
+    """
+    st.session_state["stage1"] = s1
+    st.session_state["_plan_code"] = None
+    study = s1.get("study", {})
+    for wk, val in [("w_cohort_id", study.get("w_study_short", "")),
+                    ("w_contact_name", study.get("w_contact_name", "")),
+                    ("w_contact_email", study.get("w_contact_email", "")),
+                    ("w_phenotypes", study.get("w_phenotypes", [])),
+                    ("w_samples", [b for b in study.get("w_biosamples", [])
+                                   if b != "DNA"])]:
+        if val:
+            st.session_state[wk] = val
+    if study.get("w_year_end"):
+        st.session_state["w_final_year"] = int(study["w_year_end"])
+    st.session_state["selected"] = []
+    st.session_state["designs"] = {}
+    st.session_state["_inst_init"] = False
+    for k in [k for k in st.session_state
+              if str(k).startswith(("inst::", "seg::", "other::"))]:
+        del st.session_state[k]
+    reset_editors()
+
+
+def load_by_code(code: str) -> None:
+    """Fetch a submission by GP2 study code; leaves a message for screen 1."""
+    norm = store.normalise(code)
+    s1 = store.load(norm) if norm else None
+    if s1 is None:
+        st.session_state["_s1_msg"] = (
+            "error", f"No site interest form found for code '{code.strip()}'. "
+                     f"Check it against the code shown when the form was "
+                     f"submitted.")
+        return
+    apply_stage1(s1)
+    st.session_state["_s1_code"] = norm
+    st.session_state["_s1_msg"] = (
+        "success", f"Site interest form {norm} loaded. Instruments are "
+                   f"pre-selected on screen 2.")
+
+
 def screen_cohort():
     st.header("1. Cohort and agreement")
     st.caption("Filled once, when the DTA/MTA is drawn up. For an ongoing study "
                "you project year by year — you are not asked to come back and "
                "re-report.")
 
-    up = st.file_uploader("Load the site interest form (Stage 1) submission (JSON)",
-                          type="json")
-    if up is not None and not st.session_state.get("_s1_loaded"):
-        s1 = json.load(up)
-        st.session_state["stage1"] = s1
-        study = s1.get("study", {})
-        for wk, val in [("w_cohort_id", study.get("w_study_short", "")),
-                        ("w_contact_name", study.get("w_contact_name", "")),
-                        ("w_contact_email", study.get("w_contact_email", "")),
-                        ("w_phenotypes", study.get("w_phenotypes", [])),
-                        ("w_samples", [b for b in study.get("w_biosamples", [])
-                                       if b != "DNA"])]:
-            if val:
-                st.session_state[wk] = val
-        if study.get("w_year_end"):
-            st.session_state["w_final_year"] = int(study["w_year_end"])
-        st.session_state["_s1_loaded"] = True
-        st.session_state["selected"] = []
-        st.session_state["designs"] = {}
-        st.session_state["_inst_init"] = False
-        for k in [k for k in st.session_state
-                  if str(k).startswith(("inst::", "seg::", "other::"))]:
-            del st.session_state[k]
-        reset_editors()
-        st.success("Site interest form loaded. Instruments are pre-selected on screen 2.")
+    st.text_input("GP2 study code", key="_code_entry",
+                  placeholder="GP2-XXXX-XXXX",
+                  help="Issued when the site interest form was submitted. If you "
+                       "opened this page from the link GP2 sent you, it is "
+                       "already filled in.")
+    if st.button("Load site interest form"):
+        load_by_code(st.session_state["_code_entry"])
+    msg = st.session_state.pop("_s1_msg", None)
+    if msg:
+        getattr(st, msg[0])(msg[1])
+
+    with st.expander("No code? Upload the JSON file instead"):
+        up = st.file_uploader("Site interest form submission (JSON)", type="json")
+        if up is not None and st.session_state.get("_s1_upload") != up.file_id:
+            st.session_state["_s1_upload"] = up.file_id
+            apply_stage1(json.load(up))
+            st.success("Site interest form loaded. Instruments are pre-selected "
+                       "on screen 2.")
 
     s1 = st.session_state["stage1"]
     if s1:
         n = sum(1 for cells in s1.get("designs", {}).values()
                 if any(v for v in cells.values()))
-        st.info(f"Site interest form submitted {s1.get('submitted', '?')} — "
-                f"{n} domains reported.")
+        st.info(f"Site interest form {s1.get('code', '')} submitted "
+                f"{s1.get('submitted', '?')} — {n} domains reported.")
     else:
         st.warning("No site interest form loaded. You can still fill this in from "
                    "scratch, but nothing will be pre-selected and the coverage "
@@ -1403,16 +1443,39 @@ def screen_review():
     st.caption("One row per phenotype x instrument x period. Adding an instrument, "
                "a phenotype or a year never changes the schema.")
 
+    s1 = st.session_state["stage1"] or {}
+    snap = {"stage": 2, "submitted": date.today().isoformat(),
+            "meta": st.session_state["meta"],
+            "phenotypes": phenos(), "instruments": selected_instruments(),
+            "designs": st.session_state["designs"],
+            "stage1_submitted": s1.get("submitted"),
+            "plan": long.to_dict("records")}
+
+    st.subheader("Submit to GP2")
+    # Filed under the site interest form's code when there is one, so both
+    # stages of a cohort sit side by side in the bucket.
+    code = s1.get("code") or st.session_state["_plan_code"]
+    if errors:
+        st.caption("Fix the errors at the top of this page to submit.")
+    if st.button("Submit changes" if st.session_state["_plan_code"]
+                 else "Submit to GP2", type="primary", disabled=bool(errors)):
+        try:
+            st.session_state["_plan_code"] = store.save(snap, code, store.PLAN)
+        except Exception as exc:     # bucket unreachable, permissions, ...
+            st.error(f"Could not save the transfer plan ({exc}). Please "
+                     f"download the JSON below and email it to GP2.")
+    if st.session_state["_plan_code"]:
+        st.success(f"Transfer plan submitted under GP2 study code "
+                   f"**{st.session_state['_plan_code']}**. If you change "
+                   f"anything, press **Submit changes** — the code stays the "
+                   f"same.")
+
+    st.subheader("Download a copy")
     cid = st.session_state["meta"]["cohort_id"] or "draft"
     c1, c2, c3 = st.columns(3)
     c1.download_button("Download plan (CSV)", long.to_csv(index=False),
                        file_name=f"transfer_plan_{cid}.csv", mime="text/csv")
-    snap = {"stage": 2, "meta": st.session_state["meta"],
-            "phenotypes": phenos(), "instruments": selected_instruments(),
-            "designs": st.session_state["designs"],
-            "stage1_submitted": (st.session_state["stage1"] or {}).get("submitted"),
-            "plan": long.to_dict("records")}
-    c2.download_button("Save draft (JSON)", json.dumps(snap, indent=2, default=str),
+    c2.download_button("Download plan (JSON)", json.dumps(snap, indent=2, default=str),
                        file_name=f"transfer_plan_{cid}.json",
                        mime="application/json")
     c3.download_button("Download report (PDF)", build_pdf(long),
@@ -1440,6 +1503,7 @@ DEMO_DNA = {"PD": (300, [200, 100, 0]), "Control": (300, [0, 0, 0]),
 
 def load_demo():
     """A cohort that already submitted Stage 1, so inheritance is visible."""
+    st.session_state["_plan_code"] = None
     st.session_state["stage1"] = {
         "submitted": date.today().isoformat(),
         "designs": {
@@ -1506,6 +1570,13 @@ def sidebar():
 def main():
     init_state()
     persist_widget_state()
+    # A tokenised link (?code=GP2-...) loads the submission on arrival. Only
+    # once per link, or every rerun would wipe what the user has done since.
+    code = st.query_params.get("code")
+    if code and code != st.session_state.get("_url_code"):
+        st.session_state["_url_code"] = code
+        st.session_state["_code_entry"] = code
+        load_by_code(code)
     sync_from_widgets()
     step = sidebar()
     if st.session_state["_last_step"] != step:

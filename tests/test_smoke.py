@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -260,3 +261,114 @@ def test_stage2_free_text_reaches_the_count_grids():
     items = {i for g in at.session_state["clinical"].values() for i in g["Item"]}
     assert "Depression — BDI-II" in items and "Depression — HADS-D" in items, \
         "two measures in one domain must both become rows"
+
+
+# ---------------------------------------------------------------- hand-off
+
+@pytest.fixture
+def local_store(tmp_path, monkeypatch):
+    """Submissions go to a throwaway folder, never a real bucket."""
+    monkeypatch.delenv("GP2_SIF_BUCKET", raising=False)
+    monkeypatch.setenv("GP2_SIF_LOCAL_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_bucket_uses_service_account_key_when_given(monkeypatch):
+    """Community Cloud has no default Google credentials: the key in
+    GP2_GCP_SA_KEY must be used, or every submit fails on the hosted app."""
+    import sys, types
+    import store
+    calls = {}
+
+    class FakeClient:
+        def __init__(self, *a, **k):
+            calls["default"] = True
+
+        @classmethod
+        def from_service_account_info(cls, info, project=None):
+            calls["info"], calls["project"] = info, project
+            return cls.__new__(cls)
+
+        def bucket(self, name):
+            return ("bucket", name)
+
+    fake = types.ModuleType("google.cloud.storage")
+    fake.Client = FakeClient
+    monkeypatch.setitem(sys.modules, "google.cloud.storage", fake)
+    monkeypatch.setitem(sys.modules, "google.cloud",
+                        types.SimpleNamespace(storage=fake))
+    monkeypatch.setenv("GP2_SIF_BUCKET", "test-bucket")
+
+    monkeypatch.setenv("GP2_GCP_SA_KEY", json.dumps({"project_id": "p1"}))
+    assert store._bucket() == ("bucket", "test-bucket")
+    assert calls == {"info": {"project_id": "p1"}, "project": "p1"}
+
+    calls.clear()
+    monkeypatch.delenv("GP2_GCP_SA_KEY")
+    store._bucket()
+    assert calls == {"default": True}, "no key: fall back to default creds"
+
+
+def test_store_round_trip_and_forgiving_codes(local_store):
+    import store
+    code = store.save({"stage": 1})
+    assert store.CODE_RE.match(code)
+    assert store.load(code)["code"] == code
+    messy = " " + code.lower().replace("-", " ") + " "
+    assert store.load(messy) is not None, "case/spacing should not matter"
+    assert store.load(code[4:]) is not None, "missing GP2- prefix should load"
+    assert store.load("GP2-AAAA-AAAA") is None
+    assert store.save({"stage": 1, "x": 2}, code) == code, "resubmit keeps code"
+    assert store.load(code)["x"] == 2
+
+
+def test_stage1_submission_loads_in_stage2_by_link(local_store):
+    """The whole point: Stage 1 submits, Stage 2 opens from the link with the
+    cohort's answers already in place — no file passed by hand."""
+    s1 = run(STAGE1)
+    visit_all(s1)                       # screens 3-4 build the matrix and counts
+    s1.sidebar.radio[0].set_value("6. Review & submit").run()
+    assert not s1.error, [e.value for e in s1.error]
+    next(b for b in s1.button if b.label == "Submit to GP2").click().run()
+    code = s1.session_state["_sif_code"]
+    assert code and (local_store / "submissions" / f"{code}.json").exists()
+
+    s2 = AppTest.from_file(STAGE2, default_timeout=TIMEOUT)
+    s2.query_params["code"] = code
+    s2.run()
+    loaded = s2.session_state["stage1"]
+    assert loaded and loaded["code"] == code
+    assert s2.session_state["w_cohort_id"] == "DEMO"
+    assert any(code in str(i.value) for i in s2.info)
+
+
+
+def test_stage2_plan_is_filed_under_the_forms_code(local_store):
+    """Both stages of a cohort sit under one code; a plan with no site
+    interest form behind it gets a code of its own."""
+    import store
+    at = run(STAGE2)
+    visit_all(at)
+    at.sidebar.radio[0].set_value("7. Review & submit").run()
+    assert not at.error, [e.value for e in at.error]
+    submit = lambda: next(b for b in at.button
+                          if b.label in ("Submit to GP2", "Submit changes"))
+    submit().click().run()
+    own = at.session_state["_plan_code"]
+    assert own and store.load(own, store.PLAN)["plan"], "plan saved without rows"
+
+    code = store.save({"stage": 1})
+    at.session_state["stage1"] = {**at.session_state["stage1"], "code": code}
+    at.session_state["_plan_code"] = None
+    at.run()
+    submit().click().run()
+    assert at.session_state["_plan_code"] == code
+    assert store.load(code, store.PLAN) is not None
+
+
+def test_stage2_unknown_code_says_so(local_store):
+    s2 = AppTest.from_file(STAGE2, default_timeout=TIMEOUT).run()
+    s2.text_input(key="_code_entry").set_value("GP2-AAAA-AAAA").run()
+    next(b for b in s2.button if b.label == "Load site interest form").click().run()
+    assert s2.session_state["stage1"] is None
+    assert any("No site interest form found" in str(e.value) for e in s2.error)

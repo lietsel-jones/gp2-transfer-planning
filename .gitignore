@@ -175,3 +175,10 @@ log/*
 
 output/*
 !output/.gitkeep
+# Local records (store.py without GP2_SIF_BUCKET)
+local_store/
+
+# Streamlit secrets and service-account keys — never commit
+.streamlit/secrets.toml
+*service-account*.json
+.DS_Store

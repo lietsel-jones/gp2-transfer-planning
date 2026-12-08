@@ -8,9 +8,11 @@ answers into a concrete data/sample transfer plan.
 | 1 | `sif_stage1_app.py` | A cohort first expresses interest, before any agreement | What exists, at domain level, with rough numbers — enough to decide genotyping vs sequencing |
 | 2 | `transfer_plan_stage2_app.py` | The DTA/MTA is being drawn up | Which GP2 data dictionary instruments, for which phenotypes, how many participants, by when |
 
-Stage 1 exports JSON; Stage 2 reads it and pre-selects instruments. Neither
-stores anything — closing the browser loses the work. That is the main thing
-standing between this and production.
+Submitting Stage 1 saves it under a GP2 study code (e.g. `GP2-7K3M-Q9TX`).
+Stage 2 loads it by that code — typed in, or from a link ending `?code=…` — and
+pre-selects instruments. Submitting Stage 2 files the finished plan under the
+same code. Neither app saves work in progress: closing the browser before
+submitting loses it.
 
 ```bash
 pip install -r requirements.txt
@@ -18,6 +20,22 @@ streamlit run sif_stage1_app.py           # or transfer_plan_stage2_app.py
 ```
 
 Click **Load an example cohort** in the sidebar to see either app populated.
+
+### Where submissions are saved
+
+`store.py` reads two environment variables:
+
+| Variable | Effect |
+|---|---|
+| `GP2_SIF_BUCKET` | Google Cloud Storage bucket. Site interest forms go to `submissions/<code>.json`, transfer plans to `plans/<code>.json`. Unset: the same layout in a local `local_store/` folder (git-ignored), so the apps run on a laptop without cloud credentials. |
+| `GP2_GCP_SA_KEY` | A service-account key, as JSON text, for hosts with no Google credentials of their own (Streamlit Community Cloud). Unset: default credentials — Cloud Run's identity, or `gcloud auth application-default login` on a laptop. |
+| `GP2_STAGE2_URL` | Where Stage 2 is deployed. Set it and Stage 1 shows the PI a ready-made Stage 2 link; unset, it shows only the code. |
+
+Step-by-step bucket and hosting setup for a test deployment:
+[`docs/hosting_for_testing.md`](docs/hosting_for_testing.md).
+
+The code is the only key to a submission: it is random, never derived from the
+study name, and nothing lists the bucket. Keep the bucket private.
 
 ---
 
@@ -28,9 +46,11 @@ Click **Load an example cohort** in the sidebar to see either app populated.
 | `sif_stage1_app.py` | Stage 1. Six screens. |
 | `transfer_plan_stage2_app.py` | Stage 2. Seven screens. Contains `INSTRUMENT_GROUPS`, the only hand-maintained mapping in the project. |
 | `report.py` | PDF generation, shared by both apps. |
+| `store.py` | Saves and loads both stages' submissions by GP2 study code — Cloud Storage bucket or local folder. |
 | `check_vocab.py` | Compares the vocabulary against the GP2 Data Dictionary. Read-only. |
 | `vocab/*.csv` | The vocabulary. Edit these rather than the code — [`vocab/README.md`](vocab/README.md) documents every column. |
 | `tests/test_smoke.py` | `pytest -q`. Run before and after every change. |
+| `docs/guide_stage1_site_interest_form.md`, `docs/guide_stage2_transfer_plan.md` | How-to guides for the people filling in each stage. Update them when screen names or button labels change. |
 | `docs/DESIGN.md` | Why the model looks like this. Read once before changing anything structural. |
 | `CLAUDE.md` | Context for Claude Code / Copilot, including the Streamlit traps. |
 ---
@@ -82,13 +102,13 @@ sessions with the people who will send the form out.
 
 Once that settles, production needs:
 
-- **Persistence.** A cohort gets a unique GP2 study code at the end of Stage 1.
-  Stage 2 then loads by that code rather than by uploading a JSON file. Firestore
-  is the obvious fit — the app is a UI over a table, and the hand-off is a record
-  lookup.
+- **Persistence.** Done for submissions: both stages are filed under a GP2
+  study code in a Cloud Storage bucket (`store.py`). Work in progress is not
+  saved. If that moves to Firestore, `store.py` is the only file to change.
 - **Authentication.** Per-cohort tokenised links. Cohort PIs will not create
   accounts, and Stage 1 in particular is a first contact where friction costs
-  submissions.
+  submissions. The study code is that token for Stage 2; serving the apps to
+  PIs also means letting them past Cloud Run's Google-account login.
 - **Deployment.** Streamlit Community Cloud is fine for review. Cloud Run
   (`gp2-data-explorer`) is the production path; note that Streamlit keeps session
   state in memory, so it must run pinned to a single instance until the state

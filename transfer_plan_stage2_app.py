@@ -109,10 +109,10 @@ INSTRUMENT_GROUPS = [
     # -- Clinical assessment
     ("UPDRS (MDS / original)", "MDS-UPDRS",
      ["MDS-UPDRS Part I", "MDS-UPDRS Part II", "MDS-UPDRS Part III",
-      "MDS-UPDRS Part IV"], True, "all four parts"),
+      "MDS-UPDRS Part IV"], True, "all or some of the 4 parts"),
     ("UPDRS (MDS / original)", "UPDRS (original)",
      ["UPDRS Part I", "UPDRS Part II", "UPDRS Part III", "UPDRS Part IV"], False,
-     "the pre-MDS version, all four parts"),
+     "the pre-MDS version, all or some of the 4 parts"),
     ("Motor staging (H&Y)", "Hoehn & Yahr", ["Hoehn and Yahr"], True, ""),
     ("Global severity (CISI-PD)", "CISI-PD", ["CISI-PD"], True, ""),
     ("Cognition", "MoCA", ["MoCA"], True, ""),

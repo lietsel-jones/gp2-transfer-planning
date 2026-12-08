@@ -120,6 +120,7 @@ def test_stage1_prodromal_has_no_dx_criteria():
 def test_stage1_several_dna_sources_each_need_their_sample():
     at = run(STAGE1)
     at.sidebar.radio[0].set_value("4. Samples & numbers").run()
+    at.multiselect(key="w_biosamples").set_value(["DNA", "blood", "plasma"]).run()
     at.radio(key="w_dna_local").set_value("No").run()
     at.multiselect(key="w_dna_source").set_value(["Blood", "Saliva"]).run()
     at.sidebar.radio[0].set_value("6. Review & submit").run()
@@ -183,6 +184,19 @@ def test_stage2_domains_missed_in_stage1_can_still_be_added():
     at.sidebar.radio[0].set_value("3. CS / LT").run()
     at.sidebar.radio[0].set_value("2. What to transfer").run()
     assert at.multiselect(key="w_extra_domains").value == [ms.options[0]]
+
+
+def test_stage2_added_domain_instrument_survives_navigation():
+    """An instrument ticked under "Domains to add" was dropped every time
+    screen 2 reopened: the main table rebuilt the whole selection."""
+    at = run(STAGE2)                    # the example adds GDS-15 that way
+    for step in ["2. What to transfer", "4. DNA", "2. What to transfer"]:
+        at.sidebar.radio[0].set_value(step).run()
+        at.run()
+    assert "GDS-15" in at.session_state["selected"]
+    at.multiselect(key="w_extra_domains").set_value([]).run()
+    assert "GDS-15" not in at.session_state["selected"], \
+        "removing the domain must remove its instruments"
 
 
 def test_stage2_dictionary_panel_is_developer_only():
@@ -364,6 +378,49 @@ def test_stage2_plan_is_filed_under_the_forms_code(local_store):
     submit().click().run()
     assert at.session_state["_plan_code"] == code
     assert store.load(code, store.PLAN) is not None
+
+
+EXAMPLES = ROOT / "examples"
+
+
+def test_stage1_example_survives_every_screen(local_store):
+    """The example is loaded from examples/sif_demo.json. Visiting every screen
+    must not re-seed any of it — a timespan re-seed or a control seeded from
+    its default would silently replace the example's answers."""
+    want = json.loads((EXAMPLES / "sif_demo.json").read_text())
+    at = run(STAGE1)
+    visit_all(at)
+    at.sidebar.radio[0].set_value("6. Review & submit").run()
+    assert not at.error, [e.value for e in at.error]
+    next(b for b in at.button if b.label == "Submit to GP2").click().run()
+    import store
+    got = store.load(at.session_state["_sif_code"])
+    for k, v in want["study"].items():
+        assert got["study"][k] == v, f"{k}: {got['study'][k]!r} != {v!r}"
+    assert got["criteria"] == want["criteria"]
+    for l1, cells in want["designs"].items():
+        assert got["designs"][l1] == cells, l1
+    nums = lambda rec: sorted((r["phenotype"], r["item"], r["n_now"], r["n_horizon"])
+                              for r in rec["plan"] if r["kind"] == "biosample")
+    assert nums(got) == nums(want)
+
+
+def test_stage2_example_survives_every_screen(local_store):
+    """Same for the transfer plan: the submitted plan must be the file's plan,
+    row for row — no DNA pre-fill over the example's numbers."""
+    want = json.loads((EXAMPLES / "transfer_plan_demo.json").read_text())
+    at = run(STAGE2)
+    visit_all(at)
+    at.sidebar.radio[0].set_value("7. Review & submit").run()
+    assert not at.error, [e.value for e in at.error]
+    next(b for b in at.button if b.label == "Submit to GP2").click().run()
+    import store
+    got = store.load(at.session_state["_plan_code"], store.PLAN)
+    assert got["instruments"] == want["instruments"]
+    rows = lambda rec: sorted(
+        (r["phenotype"], r["item_class"], r["item"], r["design"], r["period"],
+         r["n_new"], r["n_followup"]) for r in rec["plan"])
+    assert rows(got) == rows(want)
 
 
 def test_stage2_unknown_code_says_so(local_store):

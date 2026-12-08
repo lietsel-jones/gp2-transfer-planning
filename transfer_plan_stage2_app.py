@@ -936,8 +936,13 @@ def screen_instruments():
             "Transfer": st.column_config.CheckboxColumn(width="small"),
             "What it is": st.column_config.TextColumn(disabled=True, width="large"),
         })
+    # Replace only this table's rows. Rebuilding the whole selection from it
+    # dropped anything ticked under "Domains to add" every time the screen
+    # was reopened.
+    main_labels = {o["label"] for o in options}
     st.session_state["selected"] = sorted(
-        r.Instrument for r in edited.itertuples() if r.Transfer)
+        (set(st.session_state["selected"]) - main_labels)
+        | {r.Instrument for r in edited.itertuples() if r.Transfer})
     st.session_state["_inst_init"] = True
 
     # Stage 1 suggests, it never decides: a domain missed there can still be
@@ -952,6 +957,10 @@ def screen_instruments():
                "below and tick Schwab & England in the **Transfer** column.")
     st.multiselect("Domains to add", remaining, key="w_extra_domains")
     added = st.session_state["w_extra_domains"]
+    # A domain taken back out of "Domains to add" takes its instruments with it.
+    offered = main_labels | {o["label"] for o in offered_options(added)}
+    st.session_state["selected"] = sorted(
+        set(st.session_state["selected"]) & offered)
     if added:
         extra_opts = offered_options(added)
         sel2 = set(st.session_state["selected"])
@@ -1084,17 +1093,6 @@ def screen_dna():
                 e = rows[rows.phenotype == r["Phenotype"]]
                 if len(e) and pd.notna(e.n_now.iloc[0]):
                     new.at[idx, "Baseline N"] = int(e.n_now.iloc[0])
-        spec = st.session_state.get("_demo_dna")
-        if spec and st.session_state["dna"] is None:
-            years = plan_years()
-            for idx, r in new.iterrows():
-                if r["Phenotype"] not in spec:
-                    continue
-                base, per_year = spec[r["Phenotype"]]
-                new.at[idx, "Baseline N"] = base
-                for n, year in enumerate(years):
-                    if n < len(per_year) and f"{year} new" in new.columns:
-                        new.at[idx, f"{year} new"] = per_year[n]
         return carry_over(st.session_state["dna"], new, key_cols)
 
     src = editor_source("dna", (tuple(phenos()), tuple(vcols)), build)
@@ -1497,55 +1495,108 @@ STEPS = {
     "7. Review & submit": screen_review,
 }
 
-DEMO_DNA = {"PD": (300, [200, 100, 0]), "Control": (300, [0, 0, 0]),
-            "Prodromal": (200, [100, 100, 0])}
+EXAMPLES = Path(__file__).parent / "examples"
 
 
-def load_demo():
-    """A cohort that already submitted Stage 1, so inheritance is visible."""
-    st.session_state["_plan_code"] = None
-    st.session_state["stage1"] = {
-        "submitted": date.today().isoformat(),
-        "designs": {
-            "Demographics": {"PD": CROSS_SECTIONAL, "Control": CROSS_SECTIONAL,
-                             "Prodromal": CROSS_SECTIONAL},
-            "Diagnosis": {"PD": CROSS_SECTIONAL, "Control": CROSS_SECTIONAL,
-                          "Prodromal": CROSS_SECTIONAL},
-            "UPDRS (MDS / original)": {"PD": LONGITUDINAL, "Control": None,
-                                       "Prodromal": LONGITUDINAL},
-            "Cognition": {"PD": LONGITUDINAL, "Control": CROSS_SECTIONAL,
-                          "Prodromal": LONGITUDINAL},
-            "Depression": {"PD": LONGITUDINAL, "Control": None,
-                           "Prodromal": CROSS_SECTIONAL},
-            "RBD": {"PD": CROSS_SECTIONAL, "Control": None,
-                    "Prodromal": LONGITUDINAL},
-            "Head trauma": {"PD": CROSS_SECTIONAL, "Control": CROSS_SECTIONAL,
-                            "Prodromal": None},
-            "Motor staging (H&Y)": {"PD": LONGITUDINAL, "Control": None,
-                                    "Prodromal": None},
-        },
-        "study": {},
-    }
+def wide_from_long(part: pd.DataFrame, vcols: list[str],
+                   interval: bool) -> pd.DataFrame:
+    """The inverse of melt_grid: long plan rows back into a count grid."""
+    out = []
+    for (pheno, item), g in part.groupby(["phenotype", "item"], sort=False):
+        row = {"Phenotype": pheno, "Item": item, **{c: 0 for c in vcols}}
+        for r in g.itertuples():
+            if r.period == "baseline":
+                row["Baseline N"] = int(r.n_new)
+                if "Follow-up N" in row:
+                    row["Follow-up N"] = int(r.n_followup)
+                continue
+            for c, n in [(f"{r.period} new", r.n_new),
+                         (f"{r.period} follow-up", r.n_followup)]:
+                if c in row:
+                    row[c] = int(n)
+        text = lambda col: next((str(v) for v in g.get(col, [])
+                                 if isinstance(v, str) and v.strip()), "")
+        if interval:
+            row["Repeat interval"] = text("interval")
+        row["Note"] = text("note")
+        out.append(row)
+    return pd.DataFrame(out)
+
+
+def restore_plan(rec: dict) -> None:
+    """Put a saved transfer plan back on screen — every selection and grid.
+
+    Run after apply_stage1() for the site interest form it was built from, so
+    the plan opens on top of the answers it inherited.
+    """
+    meta = rec.get("meta", {})
     st.session_state.update({
-        "w_cohort_id": "DEMO-COHORT", "w_contact_name": "A. Example",
-        "w_contact_email": "a.example@institution.edu", "w_status": "Ongoing",
-        "w_final_year": date.today().year + 2,
-        "w_phenotypes": ["PD", "Control", "Prodromal"],
-        "w_samples": ["blood", "plasma", "CSF"], "w_extra_domains": [],
+        "w_cohort_id": meta.get("cohort_id", ""),
+        "w_contact_name": meta.get("contact_name", ""),
+        "w_contact_email": meta.get("contact_email", ""),
+        "w_status": meta.get("study_status", "Ongoing"),
+        "w_final_year": int(meta.get("final_collection_year",
+                                     DEFAULT_META["final_collection_year"])),
+        "w_deadline": date.fromisoformat(meta.get("deadline",
+                                                  DEFAULT_META["deadline"])),
+        "w_phenotypes": list(rec.get("phenotypes", [])),
     })
-    st.session_state["designs"] = {}
-    st.session_state["selected"] = []
-    st.session_state["extras"] = []
-    st.session_state["_inst_init"] = False
-    st.session_state["dna"] = None
-    st.session_state["_demo_dna"] = DEMO_DNA
-    st.session_state["samples"] = {}
-    st.session_state["clinical"] = {}
-    st.session_state["_prefilled"] = set()
+    sync_from_widgets()          # plan_years() and the grid columns read meta
+
+    plan = pd.DataFrame(rec.get("plan", []))
+    known = {lab for _, lab, _, _, _ in INSTRUMENT_GROUPS}
+    chosen = list(rec.get("instruments", []))
+    st.session_state["selected"] = [m for m in chosen if m in known]
+    # Free-text measures are saved under their "<Domain> — <measure>" label.
+    st.session_state["extras"] = [
+        dict(zip(("domain", "measure"), m.split(" — ", 1)))
+        for m in chosen if m not in known and " — " in m]
+    # An instrument whose domain the site interest form did not report sits
+    # in the "Domains to add" table; tick that domain or it has nowhere to show.
+    s1 = st.session_state["stage1"] or {}
+    reported = {c for c, cells in s1.get("designs", {}).items()
+                if any(v for p, v in cells.items() if p in phenos())}
+    st.session_state["w_extra_domains"] = sorted({
+        c for m in st.session_state["selected"]
+        if not set(unit_constructs(m)) & reported
+        for c in unit_constructs(m) if c not in NOT_OFFERED_IN_STAGE2})
+    st.session_state["designs"] = {k: dict(v) for k, v in
+                                   rec.get("designs", {}).items()}
+    st.session_state["_inst_init"] = True
+
+    samples = plan[plan.item_class == "sample"] if not plan.empty else plan
+    st.session_state["w_samples"] = list(dict.fromkeys(
+        samples[samples.item != "DNA"].item)) if not samples.empty else []
+    dna = samples[samples.item == "DNA"] if not samples.empty else samples
+    st.session_state["dna"] = (
+        wide_from_long(dna, value_columns(True, False), interval=False)
+        if not dna.empty else None)
+    for key, cls in [("samples", "sample"), ("clinical", "instrument")]:
+        part = plan[(plan.item_class == cls) & (plan.item != "DNA")] \
+            if not plan.empty else plan
+        grids = {}
+        for (pheno, design), g in (part.groupby(["phenotype", "design"],
+                                                sort=False) if not part.empty else []):
+            lt = design == LONGITUDINAL
+            grids[(pheno, design)] = wide_from_long(
+                g, value_columns(True, lt), interval=lt)
+        st.session_state[key] = grids
+    # The numbers are the plan's own, so the DNA pre-fill must not touch them.
+    st.session_state["_prefilled"] = {
+        f"{kind}||{p}||{d}" for kind in ("sample", "instrument")
+        for p in phenos() for d in (CROSS_SECTIONAL, LONGITUDINAL)}
     for k in [k for k in st.session_state
               if str(k).startswith(("seg::", "inst::", "other::"))]:
         del st.session_state[k]
     reset_editors()
+
+
+def load_demo():
+    """The example cohort, with both stages filled in, from examples/: a site
+    interest form and the transfer plan built from it, each downloaded from
+    its app. To change the example, replace those files."""
+    apply_stage1(json.loads((EXAMPLES / "sif_demo.json").read_text()))
+    restore_plan(json.loads((EXAMPLES / "transfer_plan_demo.json").read_text()))
 
 
 def sidebar():

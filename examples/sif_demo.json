@@ -1,0 +1,676 @@
+{
+  "stage": 1,
+  "submitted": "2026-12-08",
+  "study": {
+    "w_contact_name": "A. Example",
+    "w_contact_email": "a.example@institution.edu",
+    "w_institution": "Example University",
+    "w_study_short": "DEMO",
+    "w_study_full": "Demonstration Parkinson's Cohort",
+    "w_pi_name": "B. Example",
+    "w_pi_email": "b.example@institution.edu",
+    "w_country": "UK",
+    "w_doi": "https://doi.xxxx",
+    "w_setting_other": "",
+    "w_dna_source_other": "",
+    "w_ethics_board": "DEMO IRB",
+    "w_recruit_features": "Online recruitment and then clinic assessment and enrollment. ",
+    "w_free_note": "",
+    "w_other_phenotype": "",
+    "w_other_domains": "",
+    "w_other_biosample": "",
+    "w_followup_other": "",
+    "w_gp2_overlap": "Some participants are also in DEM STUDY 2",
+    "w_timespan": "Longitudinal (prospective)",
+    "w_setting": "Hospital",
+    "w_context": "Observational study",
+    "w_region": "Europe",
+    "w_multisite": "Yes",
+    "w_dna_local": "Yes",
+    "w_recontact": "No",
+    "w_analytic": "Not sure",
+    "w_redcap": "Not sure",
+    "w_year_start": 2015,
+    "w_year_end": 2028,
+    "w_pct_monogenic": 8,
+    "w_anc_eur": 85,
+    "w_anc_afr": 2,
+    "w_anc_asn": 5,
+    "w_anc_hisp": 3,
+    "w_phenotypes": [
+      "PD",
+      "Control",
+      "Prodromal"
+    ],
+    "w_case_categories": [
+      "Non-familial",
+      "De novo"
+    ],
+    "w_prodromal_features": [
+      "RBD - PSG confirmed"
+    ],
+    "w_biosamples": [
+      "DNA",
+      "plasma",
+      "CSF"
+    ],
+    "w_omics": [
+      "Proteomics — blood"
+    ],
+    "w_followup": [
+      "Annually"
+    ],
+    "w_dna_source": [
+      "Blood"
+    ],
+    "w_ethics_date": "2017-12-08"
+  },
+  "criteria": {
+    "PD": {
+      "dx_criteria": "MDS clinical diagnostic criteria",
+      "stage": "PD Diagnosis within 5 years",
+      "inclusion": "",
+      "exclusion": "Having dementia"
+    },
+    "Control": {
+      "inclusion": "No family history of PD",
+      "exclusion": "Having dementia"
+    },
+    "Prodromal": {
+      "inclusion": "PSG proven RBD",
+      "exclusion": "Having dementia"
+    }
+  },
+  "designs": {
+    "Demographics": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Cross-sectional"
+    },
+    "Environment": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Family history": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Cross-sectional"
+    },
+    "Head trauma": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Lifestyle": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Medical history": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Medication": {
+      "PD": "Longitudinal",
+      "Control": "Longitudinal",
+      "Prodromal": "Longitudinal"
+    },
+    "Diagnosis": {
+      "PD": "Longitudinal",
+      "Control": "Longitudinal",
+      "Prodromal": "Longitudinal"
+    },
+    "Disease course / complications": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Mortality / vital status": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "ADL": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Anxiety": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Autonomic": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Blood tests": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Cognition": {
+      "PD": "Longitudinal",
+      "Control": "Longitudinal",
+      "Prodromal": "Longitudinal"
+    },
+    "Daytime sleepiness": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Depression": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Disease-specific scales": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Global severity (CISI-PD)": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Impulse control disorder": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Motor staging (H&Y)": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "Olfaction": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Longitudinal"
+    },
+    "Pain": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "QOL": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "RBD": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Cross-sectional"
+    },
+    "UPDRS (MDS / original)": {
+      "PD": "Longitudinal",
+      "Control": null,
+      "Prodromal": "Longitudinal"
+    },
+    "Vital signs": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "CT": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "DAT-SPECT": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "MIBG": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "MRI": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Cross-sectional"
+    },
+    "PET": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    },
+    "SAA": {
+      "PD": "Cross-sectional",
+      "Control": "Cross-sectional",
+      "Prodromal": "Longitudinal"
+    },
+    "Pathology": {
+      "PD": null,
+      "Control": null,
+      "Prodromal": null
+    }
+  },
+  "plan": [
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Demographics",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Demographics",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Demographics",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Family history",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Family history",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Family history",
+      "category": "History",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Medication",
+      "category": "History",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Medication",
+      "category": "History",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Medication",
+      "category": "History",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Diagnosis",
+      "category": "Diagnosis & course",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Diagnosis",
+      "category": "Diagnosis & course",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Diagnosis",
+      "category": "Diagnosis & course",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Cognition",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Cognition",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Cognition",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "Olfaction",
+      "category": "Clinical assessment",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "Olfaction",
+      "category": "Clinical assessment",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "Olfaction",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "RBD",
+      "category": "Clinical assessment",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "RBD",
+      "category": "Clinical assessment",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "RBD",
+      "category": "Clinical assessment",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "UPDRS (MDS / original)",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "UPDRS (MDS / original)",
+      "category": "Clinical assessment",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "MRI",
+      "category": "Imaging",
+      "design": "Cross-sectional",
+      "in_dictionary": false,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "MRI",
+      "category": "Imaging",
+      "design": "Cross-sectional",
+      "in_dictionary": false,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "MRI",
+      "category": "Imaging",
+      "design": "Cross-sectional",
+      "in_dictionary": false,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "domain",
+      "item": "SAA",
+      "category": "Biomarker",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Control",
+      "kind": "domain",
+      "item": "SAA",
+      "category": "Biomarker",
+      "design": "Cross-sectional",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "domain",
+      "item": "SAA",
+      "category": "Biomarker",
+      "design": "Longitudinal",
+      "in_dictionary": true,
+      "n_now": null,
+      "n_horizon": null,
+      "note": null
+    },
+    {
+      "phenotype": "PD",
+      "kind": "biosample",
+      "item": "DNA",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 300.0,
+      "n_horizon": 400.0,
+      "note": ""
+    },
+    {
+      "phenotype": "PD",
+      "kind": "biosample",
+      "item": "plasma",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 300.0,
+      "n_horizon": 400.0,
+      "note": ""
+    },
+    {
+      "phenotype": "PD",
+      "kind": "biosample",
+      "item": "CSF",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 300.0,
+      "n_horizon": 300.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Control",
+      "kind": "biosample",
+      "item": "DNA",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 250.0,
+      "n_horizon": 250.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Control",
+      "kind": "biosample",
+      "item": "plasma",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 0.0,
+      "n_horizon": 0.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Control",
+      "kind": "biosample",
+      "item": "CSF",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 0.0,
+      "n_horizon": 0.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "biosample",
+      "item": "DNA",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 200.0,
+      "n_horizon": 200.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "biosample",
+      "item": "plasma",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 200.0,
+      "n_horizon": 200.0,
+      "note": ""
+    },
+    {
+      "phenotype": "Prodromal",
+      "kind": "biosample",
+      "item": "CSF",
+      "category": "Biosample",
+      "design": "",
+      "in_dictionary": true,
+      "n_now": 50.0,
+      "n_horizon": 50.0,
+      "note": "Only those with consent"
+    }
+  ]
+}

@@ -136,6 +136,7 @@ Changes that violate these are wrong even if they look like improvements.
 | Modalities the app names ahead of the dictionary | `vocab/pending_modalities.txt` |
 | PDF layout | `report.py` |
 | Where submissions are saved, code format | `store.py` |
+| The "Load an example cohort" data | `examples/sif_demo.json`, `examples/transfer_plan_demo.json` — download a filled-in form from each app and replace the file |
 
 `vocab/gp2_L2_to_L1.csv` and `vocab/gp2_L3_item_tags.csv` are generated from the
 data dictionary plus human review. Edit them when the dictionary changes, guided

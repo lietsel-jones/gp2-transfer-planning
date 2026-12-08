@@ -47,6 +47,7 @@ study name, and nothing lists the bucket. Keep the bucket private.
 | `transfer_plan_stage2_app.py` | Stage 2. Seven screens. Contains `INSTRUMENT_GROUPS`, the only hand-maintained mapping in the project. |
 | `report.py` | PDF generation, shared by both apps. |
 | `store.py` | Saves and loads both stages' submissions by GP2 study code — Cloud Storage bucket or local folder. |
+| `examples/` | The example cohort both apps load from the sidebar: a site interest form and the transfer plan built from it, as downloaded from each app. Replace a file to change the example. |
 | `check_vocab.py` | Compares the vocabulary against the GP2 Data Dictionary. Read-only. |
 | `vocab/*.csv` | The vocabulary. Edit these rather than the code — [`vocab/README.md`](vocab/README.md) documents every column. |
 | `tests/test_smoke.py` | `pytest -q`. Run before and after every change. |

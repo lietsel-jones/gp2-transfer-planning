@@ -847,27 +847,50 @@ STEPS = {
 }
 
 
+EXAMPLE = Path(__file__).parent / "examples" / "sif_demo.json"
+
+
 def load_demo():
-    st.session_state.update({
-        "w_contact_name": "A. Example", "w_contact_email": "a.example@institution.edu",
-        "w_institution": "Example University", "w_study_short": "DEMO",
-        "w_study_full": "Demonstration Parkinson's Cohort", "w_pi_name": "B. Example",
-        "w_pi_email": "b.example@institution.edu", "w_year_start": 2015,
-        "w_year_end": date.today().year + 2, "w_timespan": TIMESPANS[2],
-        "w_region": "Europe", "w_country": "Luxembourg",
-        "w_phenotypes": ["PD", "Control", "Prodromal"],
-        "w_case_categories": ["Late-onset", "Non-familial"], "w_pct_monogenic": 8,
-        "w_anc_eur": 85, "w_anc_afr": 2, "w_anc_asn": 5, "w_anc_hisp": 3,
-        "w_biosamples": ["DNA", "blood", "plasma", "CSF"],
-        "w_omics": ["RNAseq — blood"],
-    })
-    st.session_state["designs"] = {}
-    st.session_state["counts"] = None
-    st.session_state["criteria"] = {}
-    st.session_state["_seeded_timespan"] = None
+    """The example cohort: a submission downloaded from this app, kept in
+    examples/sif_demo.json. To change the example, fill the form in, download
+    the JSON from the review screen and replace that file."""
+    rec = json.loads(EXAMPLE.read_text())
+    study = rec.get("study", {})
+
+    # Defaults first, so a field missing from the file does not keep whatever
+    # the tester had typed.
+    for d in (TEXT_KEYS, CHOICE_KEYS, NUM_KEYS, DATE_KEYS):
+        st.session_state.update(d)
+    for k in LIST_KEYS:
+        st.session_state[k] = []
+    for k, v in study.items():
+        if k not in WIDGET_KEYS:
+            continue
+        st.session_state[k] = date.fromisoformat(v) if k in DATE_KEYS and v else v
+
+    st.session_state["criteria"] = {p: dict(c) for p, c in
+                                    rec.get("criteria", {}).items()}
+    st.session_state["designs"] = {l1: dict(c) for l1, c in
+                                   rec.get("designs", {}).items()}
+    # The matrix in the file was built for this timespan. Without this,
+    # screen 3 sees a "new" timespan and re-seeds over the example.
+    st.session_state["_seeded_timespan"] = st.session_state["w_timespan"]
+
+    horizon = f"By {int(st.session_state['w_year_end'])}"
+    rows = [{"Phenotype": r["phenotype"], "Sample": r["item"],
+             "Now": int(r.get("n_now") or 0), horizon: int(r.get("n_horizon") or 0),
+             "Note": r.get("note") or ""}
+            for r in rec.get("plan", []) if r.get("kind") == "biosample"]
+    st.session_state["counts"] = pd.DataFrame(rows) if rows else None
     st.session_state["_sif_code"] = None
-    for k in [k for k in st.session_state if str(k).startswith(("seg::", "on::"))]:
+
+    # Controls re-seed from the store when absent, so clear them and tick
+    # exactly the domains the example collects.
+    for k in [k for k in st.session_state
+              if str(k).startswith(("seg::", "on::", "crit_"))]:
         del st.session_state[k]
+    for l1, cells in st.session_state["designs"].items():
+        st.session_state[f"on::{l1}"] = any(v for v in cells.values())
     st.session_state["_editor_sigs"] = {}
     st.session_state["_editor_srcs"] = {}
 

@@ -135,6 +135,7 @@ Changes that violate these are wrong even if they look like improvements.
 | Domains dropped from Stage 2 | `NOT_OFFERED_IN_STAGE2`, same file |
 | Modalities the app names ahead of the dictionary | `vocab/pending_modalities.txt` |
 | PDF layout | `report.py` |
+| Where submissions are saved, code format | `store.py` |
 
 `vocab/gp2_L2_to_L1.csv` and `vocab/gp2_L3_item_tags.csv` are generated from the
 data dictionary plus human review. Edit them when the dictionary changes, guided
@@ -151,7 +152,10 @@ reaches the export.
 
 ## Known rough edges
 
-- **No persistence.** Stage 1 → JSON file → Stage 2 by hand. See README.
+- **Submissions only.** Both stages are saved on submit under one GP2 study
+  code (`store.py`, bucket or local folder); Stage 2 loads Stage 1 by code or
+  `?code=` link. Work in progress is not saved. The code is the only key —
+  never make records listable or derive the code from the study name.
 - `Mortality` is named in `INSTRUMENT_GROUPS` ahead of the data dictionary and
   listed in `pending_modalities.txt`. Remove that line once the dictionary
   splits it out of `PD History`.

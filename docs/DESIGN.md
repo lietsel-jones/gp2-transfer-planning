@@ -219,7 +219,7 @@ release cycle, and the strength tags are per-item.
 
 | Missing | Note |
 |---|---|
-| Persistence | Stage 1 → JSON → Stage 2 by hand. The production design is a GP2 study code issued at the end of Stage 1, used as the key to load Stage 2. |
+| Persistence | Both stages are saved on submit under one GP2 study code, issued when Stage 1 is first submitted (`store.py`, Cloud Storage bucket); Stage 2 loads Stage 1 by that code. Work in progress is not saved. |
 | Authentication | Per-cohort tokenised links. Stage 1 is a first contact, so friction there costs submissions. |
 | Notifications | The plan identifies what is due; nothing sends anything. |
 | Arrival tracking | A tracking screen existed and was removed as out of scope for the prototype. Recoverable from git history if it is wanted later. |
